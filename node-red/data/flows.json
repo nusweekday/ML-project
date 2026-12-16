@@ -1,0 +1,86 @@
+[
+  {
+    "id": "mqtt-in",
+    "type": "mqtt in",
+    "z": "flow1",
+    "name": "Line 1 sensors",
+    "topic": "factory/line1/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "mqtt-broker",
+    "x": 120,
+    "y": 80,
+    "wires": [["to-influx", "threshold-check"]]
+  },
+  {
+    "id": "to-influx",
+    "type": "influxdb out",
+    "z": "flow1",
+    "influxdb": "influxdb-conf",
+    "name": "Write to line1 bucket",
+    "measurement": "line_sensors",
+    "precision": "s",
+    "retentionPolicy": "",
+    "database": "",
+    "x": 340,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "threshold-check",
+    "type": "function",
+    "z": "flow1",
+    "name": "Threshold alerts",
+    "func": "const m = msg.payload;\nconst alerts = [];\nif (m.oven_temp_c > 145) alerts.push({field: 'oven_temp_c', value: m.oven_temp_c, severity: 'warning', message: `Oven temp ${m.oven_temp_c}C exceeds setpoint band`});\nif (m.motor_vibration_mm_s > 6.0) alerts.push({field: 'motor_vibration_mm_s', value: m.motor_vibration_mm_s, severity: m.motor_vibration_mm_s > 8.0 ? 'critical' : 'warning', message: `Motor vibration ${m.motor_vibration_mm_s} mm/s - bearing degradation suspected`});\nif (m.defects_per_hour > 6) alerts.push({field: 'defects_per_hour', value: m.defects_per_hour, severity: 'warning', message: `Defect rate ${m.defects_per_hour}/hr above control limit`});\nfor (const a of alerts) {\n    node.send({payload: a, timestamp: m.ts});\n}\n",
+    "outputs": 1,
+    "x": 340,
+    "y": 140,
+    "wires": [["debug-alerts", "alert-influx"]]
+  },
+  {
+    "id": "debug-alerts",
+    "type": "debug",
+    "z": "flow1",
+    "name": "Alert log",
+    "active": true,
+    "x": 560,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "alert-influx",
+    "type": "influxdb out",
+    "z": "flow1",
+    "influxdb": "influxdb-conf",
+    "name": "Write alerts",
+    "measurement": "alerts",
+    "precision": "s",
+    "retentionPolicy": "",
+    "database": "",
+    "x": 570,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "mqtt-broker",
+    "type": "mqtt-broker",
+    "name": "Mosquitto",
+    "broker": "mosquitto",
+    "port": "1883",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4"
+  },
+  {
+    "id": "influxdb-conf",
+    "type": "influxdb",
+    "hostname": "influxdb",
+    "port": "8086",
+    "protocol": "http",
+    "database": "line1",
+    "name": "InfluxDB local",
+    "org": "glove-line",
+    "token": "glove-line-token"
+  }
+]

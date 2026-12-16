@@ -1,0 +1,5 @@
+node-red/data/.config.*
+node-red/data/node_modules/
+__pycache__/
+*.pyc
+.venv/
